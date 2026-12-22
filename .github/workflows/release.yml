@@ -1,0 +1,48 @@
+name: Release CLI and Skill
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check version and prepare downloads
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${TAG#v}"
+          cli="context-autos-$version.tgz"
+          skill="Context-autos-$version-Skill.tar.gz"
+          cp skills/context-autos/assets/cli.tgz "$cli"
+          printf '%s  %s\n' "$(cat skills/context-autos/assets/cli.sha256)" "$cli" | sha256sum -c -
+          tar -xOzf "$cli" package/package.json | jq -e --arg v "$version" '.name == "context-autos" and .version == $v'
+          tar -czf "$skill" -C skills context-autos
+          sha256sum "$cli" "$skill" > SHA256SUMS
+      - name: Publish verified downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx false; then
+            echo "Release already published"
+            exit 0
+          fi
+          gh release create "$TAG" --verify-tag --title "Context autos CLI & Skill $TAG" \
+            --notes "下载完整 Skill 可同时安装 CLI。仅使用命令行时请选择单独的 .tgz 文件。" \
+            "context-autos-${TAG#v}.tgz" "Context-autos-${TAG#v}-Skill.tar.gz" SHA256SUMS
