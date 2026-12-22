@@ -1,67 +1,148 @@
-# Context autos command contract
+# Context autos CLI reference
 
-## 运行环境
+Use the launcher shown in [SKILL.md](../SKILL.md) before each command. Run `setup help`, `query help`, `data help`, or `learn help` for the options available in the installed version.
 
-`context-autos skill install` 安装的 Skill 通过 `scripts/context-autos.mjs` 使用安装时的 Node、CLI 和工作台目录。按 SKILL.md 中的完整命令运行。绑定失效时保留原目录，确认原路径或备份后重新绑定，不要自动选择其他资料库。
+- [Installation and recovery](#installation-and-recovery)
+- [Search original data](#search-original-data) · [Read query results](#read-query-results) · [Inspect a learner](#inspect-a-learner)
+- [Pagination and errors](#pagination-and-errors)
+- [Configure models and settings](#configure-models-and-settings) · [Confirm and save](#confirm-and-save) · [Collection options](#collection-options)
 
-[完整分发包](https://github.com/PerfectZQ/context-autos-cli)中的 `install.mjs` 可一次安装 CLI 和 Skill。在目标工程运行 `node "<分发包目录>/skills/context-autos/install.mjs" --project .`，或者用 `--skills-dir "<Agent 的技能根目录>"` 安装到用户目录。独立安装需要 Node.js 24.15.0 以上的 24.x 版本、npm 和系统 tar。
+## Installation and recovery
 
-如果客户端只复制 Skill，直接执行 `node "<本 Skill 目录>/scripts/context-autos.mjs" setup status --json`。启动器优先使用用户明确指定的 `CONTEXT_AUTOS_CLI`，否则用随包的 CLI。没有随包文件时依次查找 PATH 上支持 `setup sources` 的 CLI、所在源码仓库的构建结果和用户目录中的已安装版本。仍找不到时自动从上述公开 GitHub 仓库下载。
+The standalone installer needs Node.js 24.x (24.15.0 or later), npm, and the system `tar`. For standalone search, prepare uv and Python 3.14. The desktop app supplies its own runtime.
 
-首次安装校验 SHA-256，在 `~/.context.autos/cli` 下用 npm 安装锁定的依赖，不修改工程依赖或全局 PATH。网络或校验失败时重新获取完整包，不要跳过校验。独立运行检索需要 uv 与 Python 3.14。桌面版使用已绑定的随附环境。
+### Install the CLI and Skill together
 
-## Command hierarchy
+Get the [complete distribution](https://github.com/PerfectZQ/context-autos-cli). From the target project, replace `<distribution>` with the path to the extracted repository.
 
-| Group | Actions |
-|---|---|
-| `setup` | `status`, `init`, `config`, `models`, `partner`, `sources` |
-| `data` | `list`, `search`, `read`, `status`, `import`, `listen`, `report`, `export`, `merge`, `restore`, `sync` |
-| `learn` | `search`, `read`, `expand`, `build`, `clear`, `status` |
-| `query` | `run` |
+```bash
+node "<distribution>/skills/context-autos/install.mjs" --project .
+```
 
-A bare group displays help. Executing an operation requires the action. Use `<group> help` for its options. There are no standalone action aliases or legacy search/inspect envelopes.
+For a user-wide installation, replace `--project .` with `--skills-dir "<skills-root>"`. Supply the parent directory that holds the agent's skills. Back up any existing copy before replacing it.
 
-## Query result
+Open the **installed** `context-autos/SKILL.md` under the project's `.agents/skills` or the chosen skills root. Run its [setup status check](../SKILL.md#set-up-this-machine) to verify the binding.
 
-`query run --json` returns the current federated Query report directly: `query`, `strategy`, `rrfK`, `learners`, `hits`, `documents` and `learnerResults`. Single-route results retain that Learner's ranking; multiple routes use the reported fusion strategy.
+### Run a copied Skill
 
-Use returned Document IDs and hydrated provenance for source attribution. A score or inferred relationship does not independently prove a source claim. Do not assume a hit has a universal Entity/Event schema. Use `--document <id,...>` for a narrower query. Each built-in hit carries a `cs1.` structure ref consumed by `learn read`; hydrated Document/Raw references use `ca1.` and are consumed by `data read`.
+Keep the entire directory, including `scripts/`. A client that only copies files defers CLI installation until the first invocation. Use the directory containing the copied `SKILL.md` for `<skill-dir>`.
 
-The default response stores bodies in `texts[]`; `contentRef/quoteRef/readableTextRef` contain `{id,start,end}` using Unicode code points within the referenced text. `evidence[]` merges overlapping Document intervals while keeping disjoint evidence; each hit and fused Document links its evidence IDs. Inline `content/quote/readableText` are omitted. Explicit explanation bodies use `{textRef: {id,start,end}}`; do not infer text references from field names. Read the underlying structure/Document when a text is truncated. `--max-chars` defaults to 12000 (maximum 100000), shared across unique bodies. `--explain` includes private route metadata and execution diagnostics; the default retains ranks, refs, scope, coverage and route failures. Top-K always reports `exhaustive=false`.
+```bash
+node "<skill-dir>/scripts/context-autos.mjs" setup status --json
+```
 
-## Learner structures
+The launcher honors an explicit `CONTEXT_AUTOS_CLI` first, then uses the bundled CLI. Without a bundle, it checks for a compatible CLI on `PATH`, a local source build, and a managed installation before downloading from the public GitHub repository.
 
-- `learn search --learner <id> [--kind <type>] [--query <literal>]` uses case-sensitive literal matching; omit query to browse. It never encodes a semantic query or loads a model.
-- `learn read --ref <ref>` returns the object, content semantics, source status, Document/Raw provenance and available relations. Use `nextRef` to continue a truncated body. BM25 adds actual indexed terms (first 80, with a truncation flag); BGE adds vector dimensions, encoding space and digest, with full values only under `--include-vectors`.
-- `learn expand --ref <ref> --relation <name>` returns one page of one relation. Read `exhausted/nextCursor`; preserve query, kind, ref, relation and scope during pagination. Any database write may conservatively invalidate a structure cursor.
-- Shared scope flags: `--project`, `--document`, `--document-type`, `--platform`, `--source-kind`, `--raw-id`, `--updated-after`, `--updated-before`. Scope in a ref is intersected with the new request and current Learner defaults; refs are not authorization.
-- `learn status --json` exposes `reading.kinds/defaultKind/relations`. BM25, BGE-M3 and SAG2 expose `chunk` and the `neighbors` relation.
-- SAG2 retrieval rounds and evidence scores are specific to each query. Read the cited Document and Raw before attributing a fact.
-- Structure defaults: 20 objects (maximum 100), 12000 shared content characters (maximum 100000). Read errors include `STORAGE_MISSING`, `SCHEMA_MISSING`, `STALE_REFERENCE`, `STALE_OR_OUT_OF_SCOPE`, `STALE_CURSOR`, and invalid kind/relation; they are not empty answers.
+The installer checks SHA-256 and installs locked dependencies under `~/.context.autos/cli`. It leaves the project's dependencies and global `PATH` unchanged. If verification fails, obtain a fresh complete distribution. Never bypass verification or substitute a similarly named npm package.
 
-## Original data
+If a bound launcher fails, check the original user account, workspace, CLI, and configuration paths. Preserve the existing Skill and restore the missing path or rebind to the same workspace.
 
-- `data list/search` requires `--kind document|raw`. Scope is explicit: `--project`, `--source`, `--importer`, `--id`; Raw `--captures latest|all` defaults to latest.
-- `data search --query` is a case-sensitive literal scan, independent of Learner indexes. `--view readable` decodes registered Raw formats; unsupported or malformed formats report a source fallback. Source search returns non-overlapping occurrences; readable search returns matching records.
-- The JSON result reports `scope`, `items[].ref`, `exhausted`, `nextCursor`, actual hit `view`, and `limitations`. Continue with the same scope, query and view. Snapshot or scope changes reject the cursor.
-- `data read --ref` returns bounded `text`, an explicit `locator`, and `nextRef` for continuation. Document coordinates are Unicode code points; Raw coordinates are bytes, source lines, or a JSON Pointer into an immutable JSON capture. JSON Pointer reads preserve the original serialized value and return `precision=field`; use `--context 0` for the exact field. A raw ref never interprets Document offsets. Shared History reads filter each record by project, including continuation.
-- Query provenance includes the same readable references. Missing source coordinates use `precision=source`, never a guessed line.
-- Defaults: 20 results, 12000 output characters, 8 MiB scan budget. `--max-scan-bytes` can grow to 64 MiB for a large JSON record; non-shared Raw can always be scanned in `source` windows. Use each action's `--help` for current bounds.
-- Reads emit JSON by default. Errors have `error.code/message` and exit nonzero; in particular `STORAGE_MISSING`, `SCHEMA_MISSING`, `STALE_REF`, `STALE_CURSOR`, and `SCAN_BUDGET_TOO_SMALL` are not empty results.
+## Search original data
 
-## Execution evidence
+Use `data search` for a case-sensitive literal scan independent of learner indexes. Use `data list` with the same scope to browse without a search term.
 
-`codex_jsonl_execution_evidence` and `codex_server_execution_evidence` are separate Markdown Document types. Their parts map Document code-point spans to Raw lines or JSON Pointers. Tool-only sessions can produce evidence without a final-answer conversation Document. Unknown records, encrypted content and incomplete captures remain in Raw; the projection never invents an output or success status. The Document fingerprint follows meaningful content, while a telemetry-only change can update Raw locators without requiring a rebuild.
+| What you need | Options |
+| --- | --- |
+| A phrase in an imported document | `--kind document --query "release freeze"` |
+| An exact string in a stored capture | `--kind raw --view source --query "ECONNREFUSED"` |
+| Decoded output, including escaped JSON | `--kind raw --view readable --query "connection refused"` |
+| Earlier captures of the same source | `--kind raw --captures all` (the default is `latest`) |
 
-Use `query run --document-type codex_jsonl_execution_evidence,codex_server_execution_evidence --project <path> --learner bm25 --query "为什么数据库连接失败" --json` for a natural-language lexical search; an authorized, configured BGE route can provide vector retrieval. No match can reflect missing import/build coverage. Do not automatically refresh. SAG opts in only when its configured `selector.excludeDocumentTypes` no longer excludes these types.
+```bash
+node .agents/skills/context-autos/scripts/context-autos.mjs data search \
+  --project "<project-id>" --kind raw --captures all \
+  --view readable --query "connection refused" --json
+```
 
-## Operation boundaries
+Narrow the scope with `--project`, `--source`, `--importer`, or `--id`. For unassigned raw records, specify a source or importer. Source scans return non-overlapping occurrences. Readable scans return matching records and may fall back to the source format. Check each result's `view` and the reported `limitations`.
 
-- `data import` collects Source Raw and materializes Documents. `--mode watch` repeats this without running Learners.
-- `data listen` continuously imports and builds selected Learners.
-- `learn build` runs selected Learners; `learn clear` removes their selected derived structures; `learn status` inspects Registry and structure state.
-- `query run` retrieves through selected Query Adapters. It does not start import or build, but model/network use depends on each selected Adapter's configuration.
-- `data list/search/read` and `learn search/read/expand` never initialize storage, creates directories, repairs projections or loads models. Query also never initializes or migrates storage.
-- `data export/merge` writes portable Document packages; `data restore/sync` can write native client data. Use explicit target homes, project mappings and `--dry-run` as appropriate to the requested task.
+### Verify a tool outcome
 
-Raw sources returned by data, structure and Query reads share `raw_id`, `relationId`, `documentLocator`, `rawLocator`, `precision` and `ref`. Source-list limits may differ; always check `sourcesTruncated`.
+When the exact message is unknown, restrict `query run` to `--document-type codex_jsonl_execution_evidence,codex_server_execution_evidence`. Tool-only sessions can have execution evidence even without a final answer. BM25 and BGE-M3 normally include these documents after import and indexing. SAG2 excludes them by default through `selector.excludeDocumentTypes`.
+
+Follow the raw reference to check the captured command, output, and exit status. A request to run a command, a partial capture, or a missing response cannot establish success.
+
+## Read query results
+
+Check `learnerResults` for failures and coverage before interpreting `hits` or ranked `documents`. One learner preserves its own ranking. Multiple learners use the reported fusion `strategy`. Use `--document "<document-ids>"` to narrow a query and `--explain` for ranking diagnostics.
+
+| Reference | Where to find it | How to use it |
+| --- | --- | --- |
+| `ca1.` document | `hits[].provenance[].ref`, `documents[].provenance.ref`, or a document item's `ref` | `data read --ref "<ca1-reference>"` |
+| `ca1.` raw source | `hits[].provenance[].sources[].ref` or a raw item's `ref` | `data read --ref "<ca1-reference>" --context 0` |
+| `cs1.` learner object | `hits[].ref` or `learn search` | `learn read --ref "<cs1-reference>"` |
+
+- **Text.** Resolve `contentRef`, `quoteRef`, and `readableTextRef` against `texts[]` by `id`. Slice `[start, end)` in Unicode code points. Explicit explanation bodies use `textRef`. Check `contentBudget.truncated` and `texts[].truncated` before quoting.
+- **Evidence.** The `evidence` array merges overlapping spans within a document and keeps separate passages distinct. Follow the evidence IDs on each hit or document. Check `sourcesTruncated` for additional sources.
+- **Location.** Preserve the returned locator and hash. Document offsets count Unicode code points. Raw locators use bytes, source lines, or a JSON Pointer. For an exact serialized field, use `--context 0`. If `precision` is `source`, cite the source without inventing a line number.
+
+## Inspect a learner
+
+Use `learn status --json` to discover the available `reading.kinds`, `defaultKind`, and `relations`. Keep the original project and document scope. A reference cannot grant wider access.
+
+```bash
+node .agents/skills/context-autos/scripts/context-autos.mjs learn search \
+  --learner bm25 --project "<project-id>" --kind chunk --query "release freeze" --json
+node .agents/skills/context-autos/scripts/context-autos.mjs learn read \
+  --ref "<cs1-reference>" --json
+node .agents/skills/context-autos/scripts/context-autos.mjs learn expand \
+  --ref "<cs1-reference>" --relation neighbors --json
+```
+
+`learn search` matches literal, case-sensitive text. Omit `--query` to browse. These reads do not load models. BM25 exposes indexed terms, BGE-M3 returns vector metadata by default, and SAG2 scores describe one query. Request `--include-vectors` only when full vector values are necessary. Verify claims against the original document.
+
+## Pagination and errors
+
+| Condition | Next step |
+| --- | --- |
+| A body ends early | Read `nextRef` with the same reader. For `data read` use `--context 0`. |
+| More results are available | Pass `nextCursor` to `--cursor`. Keep the scope, query, view, kind, reference, and relation unchanged. Continue until `exhausted=true`. |
+| An exhaustive answer is required | Scan original records and disclose any limits. Ranked top-K results always have `exhaustive=false`. |
+| `STALE_REF`, `STALE_REFERENCE`, `STALE_OR_OUT_OF_SCOPE`, or `STALE_CURSOR` | Repeat the scoped search and use fresh references. |
+| `SCAN_BUDGET_TOO_SMALL` | Narrow the scan or raise `--max-scan-bytes` from the 8 MiB default up to 64 MiB for a large record. |
+| `STORAGE_MISSING` or `SCHEMA_MISSING` | Report the missing resource and check `setup status --json`. Initialization requires a separate request. |
+
+Check the process exit code and `error.code` / `error.message`. Report failed steps separately from empty results. To limit output, reduce `--limit` or `--max-chars`. Query text has a shared default budget of 12,000 characters and a maximum of 100,000.
+
+## Configure models and settings
+
+| Goal | Inspect | Preview |
+| --- | --- | --- |
+| Choose a model bundle | `setup models --json` | `setup models --plan auto --json` if `auto` is offered |
+| Change individual settings | `setup config --schema` | `setup config --patch - --json` with a nonempty JSON object on standard input |
+
+The automatic plan selects local models for answering questions, retrieval, and reranking. If only a remote plan is available, offer keyword search with BM25. Never switch to a remote service without approval.
+
+For the personal agent, inspect `setup partner --json`. When the user requests a local model, use the `partnerModel` returned by installation in `setup partner --auth local --model "<partnerModel>" --json`. This saves the preference immediately. Have the user sign in or unlock remote credentials in the workbench. Keep secrets out of chat, arguments, and patches.
+
+### Confirm and save
+
+For `setup models --plan`, `setup config --patch`, and `setup sources --enable`, preview each change before applying it.
+
+1. Explain what will change, including download size, settings to overwrite, data sent to remote providers, and potential costs. Obtain confirmation for that scope.
+2. Repeat the preview with identical arguments and input, adding `--apply --content-hash "<content_hash>"` from that preview.
+3. Verify the result. After a write or a conflict, reread the settings and generate a fresh preview for the next change.
+
+## Collection options
+
+Use [source discovery](../SKILL.md#collect-agent-records) first. A one-time import uses only the preview's `importArgs`. For scheduled collection, compare `planned` with `autoCollect`. Active schedules retain existing importers. Resuming a paused schedule uses only the new selection. Check `remoteIndexTargets` because indexing may send document fragments to a provider and incur charges.
+
+| Explicit request | Operation |
+| --- | --- |
+| Make imported records searchable | Run `learn build --learner bm25 --project "<project-id>" --json`. Verify a known term and its source. The project filter limits indexing only. |
+| Keep importing without building indexes | Use `data import --mode watch --quiet` with both approved `--source` and `--importer` filters. |
+| Import and index continuously | Use `data listen --learner bm25 --quiet` with both approved filters. Other learners may call configured model providers. |
+| Transfer data | Use `data export` or `data merge` for portable packages. Review the scope before sharing, since a source file may include other sessions. For `data restore` or `data sync`, confirm target directories and project mappings, then use `--dry-run` where supported. |
+
+Relative `--patch` and `--output` paths resolve from the calling directory. Require separate authorization for a long-running process, index rebuild, `learn clear`, or writes to native client files.
+
+### Prepare Codex App Server
+
+Only perform this check when the user requests the App Server importer. Run it from the target project. The bound launcher supplies the project path automatically.
+
+```bash
+node .agents/skills/context-autos/scripts/context-autos.mjs setup sources \
+  --prepare codex_server_importer --check --json
+```
+
+If installation or project trust is required, have the user run the command interactively without `--check --json`. Local file importers need no App Server preparation.
