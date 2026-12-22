@@ -12,7 +12,7 @@ description: >-
 | User goal | Where to start |
 | --- | --- |
 | “Why did we delay the release?” | [Find the decision and verify its source](#answer-a-question) |
-| “What changed most recently?” | [Check the latest project records](#check-the-latest-records) |
+| “What changed most recently?” | [Check the latest records](#check-the-latest-records) |
 | “Install Context autos for this project.” | [Install the CLI and Skill together](references/command-contract.md#installation-and-recovery) |
 | “Set up search on this machine.” | [Check the installation and configure search](#set-up-this-machine) |
 | “Which agents can I import from?” | [Discover sources and choose what to collect](#collect-agent-records) |
@@ -21,7 +21,7 @@ Reply in the user's language. Use imported records for project history and CodeG
 
 ## Choose the entry point
 
-- **Built-in personal agent** — Use the read-only [`context_cli` tool](references/personal-agent.md). Skip the shell commands below.
+- **AI Partner** — Use the read-only [`context_cli` tool](references/personal-agent.md). Skip the shell commands below.
 - **Bound Skill** — Run the absolute launcher command exactly as printed. It selects the workspace configured at installation.
 - **Copied Skill** — Relative examples assume the project root. From elsewhere, replace the entire launcher prefix with `node "<skill-dir>/scripts/context-autos.mjs"`, where `<skill-dir>` contains this file. The first run installs a missing CLI.
 
@@ -31,27 +31,27 @@ Keep the existing workspace and database. Never add `--config` or `--db`. Replac
 
 ### Find relevant records
 
-Use the full project ID known to Context autos. The working directory does not set the search scope. If the scope or coverage is unclear, inspect `data status --json` and `learn status --json` first.
+Search all authorized projects and document types by default. The working directory does not set the search scope. Only add filters when the user specifies a narrower scope. For a named project, use its full ID from Context autos. If the ID or coverage is unclear, inspect `data status --json` and `learn status --json` first.
 
 ```bash
 node .agents/skills/context-autos/scripts/context-autos.mjs query run \
-  --project "<project-id>" --learner bm25 --query "release delay" --limit 8 --json
+  --learner all --query "release delay" --limit 8 --json
 ```
 
-BM25 searches by keyword without a model. Other learners may send queries to a remote provider. Use only authorized routes. Omit `--learner` only when all configured routes are intended.
+The default `all` uses all enabled learners. Check authorization before sending queries or passages to remote providers, which may charge for use. For keyword-only retrieval, use `--learner bm25`.
 
 For an exact phrase, ID, or error, [search the original data](references/command-contract.md#search-original-data). This also works when an index is missing.
 
 ### Check the latest records
 
-For progress reports, **also** list the project's newest documents. A highly ranked match can describe an earlier plan.
+For progress reports, list the newest documents. For a topic-specific update, also check relevant matches. A highly ranked match can describe an earlier plan.
 
 ```bash
 node .agents/skills/context-autos/scripts/context-autos.mjs data list \
-  --kind document --project "<project-id>" --order recent --limit 6 --json
+  --kind document --order recent --limit 6 --json
 ```
 
-Read the latest relevant record alongside the earlier decision. Distinguish the event date from the document's update time.
+Add `--project "<project-id>"` to both commands for a project-specific request. Read the latest relevant record alongside the earlier decision. Distinguish the event date from the document's update time.
 
 ### Verify the answer
 
@@ -76,7 +76,7 @@ node .agents/skills/context-autos/scripts/context-autos.mjs setup status --json
 
 1. **Confirm the target.** Check `targetPath`, `workspace`, `storage`, and `next` before writing.
 2. **Initialize if needed.** Run `setup init --json`. If the standalone runtime needs Python dependencies, use `setup init --sync --json` instead. This can download packages. Skip `--sync` for the desktop runtime or an explicitly configured interpreter.
-3. **Choose search capabilities.** BM25 needs no model download. For model recommendations, run `setup models --json` and review the returned `plans`. Follow the [configuration workflow](references/command-contract.md#configure-models-and-settings) for downloads, individual settings, or a personal agent.
+3. **Choose search capabilities.** BM25 needs no model download. For model recommendations, run `setup models --json` and review the returned `plans`. Follow the [configuration workflow](references/command-contract.md#configure-models-and-settings) to download models, adjust individual settings, or configure AI Partner.
 4. **Verify readiness.** Repeat `setup status --json`. Check that `runtime.learnReady`, `storage.dataInitialized`, and `storage.learnInitialized` are all `true`. Report any remaining gaps separately. Only claim a successful import, model run, or sign-in if it was tested.
 
 ## Collect agent records

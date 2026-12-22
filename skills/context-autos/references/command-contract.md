@@ -39,7 +39,7 @@ If a bound launcher fails, check the original user account, workspace, CLI, and 
 
 ## Search original data
 
-Use `data search` for a case-sensitive literal scan independent of learner indexes. Use `data list` with the same scope to browse without a search term.
+Use `data search` for a case-sensitive literal scan independent of learner indexes. Use `data list` with the same scope to browse without a search term. For the latest records, use `data list --kind document --order recent`. It sorts all matching documents by `timelineAt`, newest first.
 
 | What you need | Options |
 | --- | --- |
@@ -50,11 +50,11 @@ Use `data search` for a case-sensitive literal scan independent of learner index
 
 ```bash
 node .agents/skills/context-autos/scripts/context-autos.mjs data search \
-  --project "<project-id>" --kind raw --captures all \
+  --kind raw --captures all \
   --view readable --query "connection refused" --json
 ```
 
-Narrow the scope with `--project`, `--source`, `--importer`, or `--id`. For unassigned raw records, specify a source or importer. Source scans return non-overlapping occurrences. Readable scans return matching records and may fall back to the source format. Check each result's `view` and the reported `limitations`.
+By default, search all authorized projects. If the user specifies a narrower scope, add `--project`, `--source`, `--importer`, or `--id` as needed. Source scans return non-overlapping occurrences. Readable scans return matching records and may fall back to the source format. Check each result's `view` and the reported `limitations`.
 
 ### Verify a tool outcome
 
@@ -113,7 +113,7 @@ Check the process exit code and `error.code` / `error.message`. Report failed st
 
 The automatic plan selects local models for answering questions, retrieval, and reranking. If only a remote plan is available, offer keyword search with BM25. Never switch to a remote service without approval.
 
-For the personal agent, inspect `setup partner --json`. When the user requests a local model, use the `partnerModel` returned by installation in `setup partner --auth local --model "<partnerModel>" --json`. This saves the preference immediately. Have the user sign in or unlock remote credentials in the workbench. Keep secrets out of chat, arguments, and patches.
+For AI Partner, inspect `setup partner --json`. When the user requests a local model, use the `partnerModel` returned by installation in `setup partner --auth local --model "<partnerModel>" --json`. This saves the preference immediately. Before first setup, explain that computer access (files, commands and network), document lookup and contacts are enabled by default for personal tasks. Existing permissions are preserved. Have the user sign in or unlock remote credentials in the workbench. Keep secrets out of chat, arguments, and patches.
 
 ### Confirm and save
 
