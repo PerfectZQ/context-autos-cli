@@ -22,6 +22,8 @@ context-autos query run --learner sag --project "<project-id>" --document "<docu
 
 `--limit` bounds the number of hits. `--max-chars` is shared by all passages. `--explain` requests diagnostics. Check status and sources before relying on a match. For a literal string or an unindexed source, use `data search` if available. Empty results do not authorize collection or rebuilding.
 
+SAG2 scores a query-focused excerpt of each long passage. A hit keeps the original passage and its source location. When `diagnostics.stopReason` is `sufficient_evidence`, the first pass found strong evidence and skipped further expansion. The result may contain fewer hits than the requested limit. Verify the source before answering.
+
 ## Reuse one process for several queries
 
 Start a session for one authorized project and a fixed document set.
