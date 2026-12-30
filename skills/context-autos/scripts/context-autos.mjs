@@ -9,7 +9,7 @@ const args = process.argv.slice(2);
 
 function forward(command) {
   const result = spawnSync(command, args, { stdio: 'inherit', windowsHide: true });
-  if (result.error) throw new Error('无法启动指定的 context-autos CLI，请核对可执行文件路径。');
+  if (result.error) throw new Error('无法启动指定的 Context Autos CLI，请核对可执行文件路径。');
   process.exitCode = result.status ?? 1;
 }
 

@@ -1,19 +1,19 @@
 ---
 name: context-autos
 description: >-
-  Use Context autos when a question depends on past decisions, requirements,
+  Use Context Autos when a question depends on past decisions, requirements,
   project updates, or tool results recorded in conversations and documents.
   Also use it to install the CLI, configure local search, or discover and
   import records from coding agents at the user's request.
 ---
 
-# Context autos
+# Context Autos
 
 | User goal | Where to start |
 | --- | --- |
 | “Why did we delay the release?” | [Find the decision and verify its source](#answer-a-question) |
 | “What changed most recently?” | [Check the latest records](#check-the-latest-records) |
-| “Install Context autos for this project.” | [Install the CLI and Skill together](references/command-contract.md#installation-and-recovery) |
+| “Install Context Autos for this project.” | [Install the CLI and Skill together](references/command-contract.md#installation-and-recovery) |
 | “Set up search on this machine.” | [Check the installation and configure search](#set-up-this-machine) |
 | “Which agents can I import from?” | [Discover sources and choose what to collect](#collect-agent-records) |
 
@@ -31,7 +31,7 @@ Keep the existing workspace and database. Never add `--config` or `--db`. Replac
 
 ### Find relevant records
 
-Search all authorized projects and document types by default. The working directory does not set the search scope. Only add filters when the user specifies a narrower scope. For a named project, use its full ID from Context autos. If the ID or coverage is unclear, inspect `data status --json` and `learn status --json` first.
+Search all authorized projects and document types by default. The working directory does not set the search scope. Only add filters when the user specifies a narrower scope. For a named project, use its full ID from Context Autos. If the ID or coverage is unclear, inspect `data status --json` and `learn status --json` first.
 
 ```bash
 node .agents/skills/context-autos/scripts/context-autos.mjs query run \

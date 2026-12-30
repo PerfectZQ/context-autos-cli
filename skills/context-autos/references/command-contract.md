@@ -1,4 +1,4 @@
-# Context autos CLI reference
+# Context Autos CLI reference
 
 Use the launcher shown in [SKILL.md](../SKILL.md) before each command. Run `setup help`, `query help`, `data help`, or `learn help` for the options available in the installed version.
 
